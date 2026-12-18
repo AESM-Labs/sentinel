@@ -33,6 +33,17 @@ class TestConfig:
         s = config.load(os.path.join(ROOT, "config", "notifications.toml"), env={})
         assert not s.enabled and s.channels == {} and s.min_severity == "high"
 
+    def test_local_file_wins_when_it_exists(self, tmp_path, monkeypatch):
+        shipped, local = tmp_path / "notifications.toml", tmp_path / "notifications.local.toml"
+        shipped.write_text("")
+        monkeypatch.setattr(config, "DEFAULT_PATH", str(shipped))
+        monkeypatch.setattr(config, "LOCAL_PATH", str(local))
+        assert config.default_path() == str(shipped)
+        local.write_text('[notifications]\nmin_severity = "low"\n')
+        assert config.default_path() == str(local)
+        monkeypatch.delenv("SENTINEL_NOTIFICATIONS_CONFIG", raising=False)
+        assert config.load(env={}).min_severity == "low"
+
     def test_missing_file_means_defaults(self, tmp_path):
         s = config.load(str(tmp_path / "nope.toml"), env={})
         assert not s.enabled and s.max_per_hour == 10

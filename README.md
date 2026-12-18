@@ -436,7 +436,9 @@ start and stays down until you run `make up` again.
 SentinelAI can tell your phone, your email or a chat when it raises an alert.
 It's off until you turn it on. Settings are in
 [`config/notifications.toml`](config/notifications.toml), and passwords and
-tokens in `.env`.
+tokens in `.env`. To keep your own settings out of git, copy it to
+`config/notifications.local.toml` and edit that instead: when it exists, the
+notifier uses it in place of `notifications.toml`.
 
 **What's sent**
 
@@ -462,7 +464,7 @@ A notification that fails to send is logged and tried again after 30 seconds,
 then 2, 10, 30 and 60 minutes, before it's given up on. The notifier runs as
 its own service, so a slow or broken channel never holds up detection.
 
-Changes to `config/notifications.toml` apply within a few seconds. After
+Changes to `config/notifications.toml` (or your `notifications.local.toml`) apply within a few seconds. After
 changing `.env`, run `make up`. To check everything works, run
 `make notify-test`, or open **Notifications** in the dashboard's header and
 click **Send test notification**: it says whether each channel got it.

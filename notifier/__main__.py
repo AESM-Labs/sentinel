@@ -100,7 +100,7 @@ def heartbeat(r: redis.Redis, notifier: Notifier, now: dt.datetime) -> None:
 
 
 def main() -> None:
-    path = os.getenv("SENTINEL_NOTIFICATIONS_CONFIG") or config.DEFAULT_PATH
+    path = os.getenv("SENTINEL_NOTIFICATIONS_CONFIG") or config.default_path()
     r = redis.Redis(host=os.getenv("REDIS_HOST", "localhost"), port=int(os.getenv("REDIS_PORT", "6379")))
     conn = connect_db()
     notifier = Notifier(Store(conn))
