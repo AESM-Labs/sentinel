@@ -8,6 +8,16 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Windows support. The services run in Docker Desktop as they do elsewhere,
+  and `scripts/sentinel.ps1` gives PowerShell the same commands as the
+  Makefile (`.\scripts\sentinel.ps1 demo`, `up`, `capture` and the rest).
+  Live capture uses Npcap, through a small reader in
+  `capture_service/pcap.py` that needs no compiler; `CAPTURE_INTERFACE` can
+  be the adapter's Windows name, such as `Wi-Fi`. `install-task` starts
+  capture at boot. macOS and Linux still capture with pcapy, unchanged.
+- `.gitattributes` keeps Unix line endings in Windows checkouts, which the
+  Docker images need.
+
 - Packet capture in Docker on Linux: add `capture` to `COMPOSE_PROFILES` in
   `.env` and `make up` starts it with the other services, with no Python or
   `sudo` needed, restarting on its own if it stops. It gets only the
@@ -49,6 +59,11 @@ uses [Semantic Versioning](https://semver.org/).
   them (`kernel_dropped_total`).
 
 ### Fixed
+
+- Capture on Linux no longer holds packets back on a quiet network. libpcap's
+  read timeout there only starts once a packet arrives, so the last packets
+  read could wait in capture until more traffic came, seconds or longer.
+  Reads now return within 100 ms either way.
 
 - IP fragments after the first are no longer read as having ports. Only
   the first fragment carries the TCP or UDP header, so the offline replays

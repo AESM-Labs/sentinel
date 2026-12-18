@@ -31,6 +31,18 @@ cd sentinel
 make demo
 ```
 
+On Windows you need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
+and no `make`: run the same commands through the PowerShell script instead.
+
+```powershell
+git clone https://github.com/smngvlkz/sentinel.git
+cd sentinel
+.\scripts\sentinel.ps1 demo
+```
+
+If PowerShell refuses to run the script, allow it for this window first with
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
+
 Open **http://localhost:3001**. A simulator replays seven attacks every
 minute (a connection flood, a port scan, a request flood, a distributed flood,
 a network sweep, an oversized packet and a traffic burst), and you'll see them
@@ -58,7 +70,8 @@ everything with `make down`.
 
 Packet capture reads raw network traffic. On macOS it runs on your machine
 (not in Docker) and needs `sudo` and Python 3.12 or newer. On Linux it can
-also run in Docker instead (see [below](#linux-capture-in-docker)).
+also run in Docker instead (see [below](#linux-capture-in-docker)). On
+Windows it runs on your machine too, with Npcap (see [Windows](#windows)).
 
 ```bash
 make setup     # creates .env and a Python virtual environment
@@ -70,6 +83,7 @@ Set `CAPTURE_INTERFACE` in `.env` to the interface you want to watch:
 |-------|---------------------------------------|---------------------------|
 | macOS | `networksetup -listallhardwareports`  | `en0` (Wi-Fi), `en1`      |
 | Linux | `ip link show`                        | `eth0`, `wlan0`, `enp3s0` |
+| Windows | `.\scripts\sentinel.ps1 interfaces` | `Wi-Fi`, `Ethernet`       |
 
 Then start the services and capture:
 
@@ -82,6 +96,38 @@ If you ran the demo first, the demo alerts stay in the history. Run
 `make clean` first if you want a fresh start.
 
 On macOS, `make install-launchd` sets up capture to start automatically at boot.
+
+### Windows
+
+Capture on Windows uses [Npcap](https://npcap.com), the packet capture
+driver Wireshark uses. Install it with its default options, and Python 3.12
+or newer from [python.org](https://www.python.org/downloads/windows/). Then,
+in PowerShell from the `sentinel` folder:
+
+```powershell
+.\scripts\sentinel.ps1 setup        # creates .env and a Python virtual environment
+.\scripts\sentinel.ps1 interfaces   # shows your network adapters
+```
+
+Set `CAPTURE_INTERFACE` in `.env` to the adapter's name as Windows shows it,
+such as `Wi-Fi` or `Ethernet`. Left empty, capture uses the adapter your
+internet traffic goes through. Then start the services and capture:
+
+```powershell
+.\scripts\sentinel.ps1 up
+.\scripts\sentinel.ps1 capture      # in a second window
+```
+
+Capture doesn't need Administrator unless Npcap was installed with
+"Restrict Npcap driver's access to Administrators only". To start capture
+automatically at boot, run `.\scripts\sentinel.ps1 install-task` from a
+PowerShell window opened as Administrator; it logs to `logs\capture.log`.
+`uninstall-task` removes it.
+
+Every `make` command in [Commands](#commands) has the same name in the
+script, as `.\scripts\sentinel.ps1 <command>`, except the development ones
+(`evaluate`, `stress`, `lint`, `dashboard-dev`); `install-launchd` is
+`install-task`.
 
 ### Linux: capture in Docker
 
@@ -105,7 +151,8 @@ machine's traffic.
 
 ## Commands
 
-Run `make` on its own to print this list.
+Run `make` on its own to print this list. On Windows, run
+`.\scripts\sentinel.ps1 <command>` instead (see [Windows](#windows)).
 
 | Command | What it does |
 |---------|--------------|
@@ -579,6 +626,8 @@ password: on another machine, let only the SentinelAI machine reach its port
 | Dashboard says it can't reach the API | Run `make status`. If services aren't running, `make up`. |
 | "Waiting for network traffic" | Capture isn't running. Start it with `make capture`, or run `make demo`. |
 | `make capture` fails with an interface error | `CAPTURE_INTERFACE` in `.env` doesn't match an interface on your machine (see the table above). |
+| Windows: "Npcap isn't installed" | Install Npcap from [npcap.com](https://npcap.com), then run `capture` again. |
+| Windows: capture says access is denied | Npcap was installed for Administrators only: run PowerShell as Administrator, or reinstall Npcap without that option. |
 | Normal activity keeps getting flagged | Raise the relevant threshold in `config/detection.toml`, then `make restart`. |
 | No notifications arrive | Open **Notifications** in the dashboard's header: it says what's wrong (notifier stopped, a setting to fix, a channel failing). `make notify-test` checks each channel. |
 | ntfy app can't connect | Your phone can't reach this machine at `NTFY_BASE_URL`: check `DASHBOARD_BIND=0.0.0.0`, that the address is right, and that Tailscale is on, if you use it. |
