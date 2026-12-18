@@ -29,6 +29,10 @@ max_per_hour = 10
 # for this many minutes; the dashboard still lists every one. 0 sends every
 # repeat.
 repeat_minutes = 60
+# Once capture has been running, no packets for this many minutes sends one
+# "Capture stopped" notification, and "Capture is back" when they return:
+# without packets nothing can be detected. 0 turns it off.
+capture_silent_minutes = 10
 # For quiet hours and the times shown in notifications. A name from the time
 # zone database, e.g. "Africa/Johannesburg", "Europe/London",
 # "America/New_York".

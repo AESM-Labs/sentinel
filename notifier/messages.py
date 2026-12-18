@@ -99,6 +99,31 @@ def digest(alerts: list[dict[str, Any]], dashboard_url: str, zone: ZoneInfo, ips
     }
 
 
+def capture_stopped(last_packet: dt.datetime, dashboard_url: str, zone: ZoneInfo) -> Message:
+    """No packets for a while: until capture runs again, nothing is detected."""
+    when = _local(last_packet, zone)
+    return {
+        "title": "Capture stopped",
+        "body": (
+            f"No network traffic has reached SentinelAI since {when:%H:%M} ({when:%d %b}), "
+            "so it can't detect attacks. Check that capture is running, and its log in logs/capture.log."
+        ),
+        "severity": "high",
+        "url": alert_url(dashboard_url),
+    }
+
+
+def capture_back(down_seconds: float, dashboard_url: str) -> Message:
+    minutes = round(down_seconds / 60)
+    span = f"{minutes} minutes" if minutes < 120 else f"{down_seconds / 3600:.1f} hours"
+    return {
+        "title": "Capture is back",
+        "body": f"Network traffic is reaching SentinelAI again, after {span} without.",
+        "severity": "low",
+        "url": alert_url(dashboard_url),
+    }
+
+
 def test(dashboard_url: str) -> Message:
     return {
         "title": "SentinelAI test notification",

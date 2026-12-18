@@ -8,6 +8,14 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Capture health notifications: once capture has been running, no packets
+  for `capture_silent_minutes` (10, in `config/notifications.toml`) sends one
+  **Capture stopped** notification, and **Capture is back** when packets
+  return. Without them a stopped capture goes unnoticed, since the dashboard
+  just goes quiet. Sent like a high-severity alert during quiet hours, not
+  counted toward `max_per_hour`, never sent where capture has never run, and
+  `0` turns it off.
+
 - Windows support. The services run in Docker Desktop as they do elsewhere,
   and `scripts/sentinel.ps1` gives PowerShell the same commands as the
   Makefile (`.\scripts\sentinel.ps1 demo`, `up`, `capture` and the rest).

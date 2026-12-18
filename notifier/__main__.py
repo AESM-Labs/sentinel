@@ -21,6 +21,7 @@ from dotenv import load_dotenv
 from common.migrations import migrate
 
 from . import config
+from .capture_watch import CaptureWatch, packet_age
 from .service import Notifier
 from .store import Store
 
@@ -99,18 +100,34 @@ def heartbeat(r: redis.Redis, notifier: Notifier, now: dt.datetime) -> None:
         pass
 
 
+def watch_capture(watch: CaptureWatch, r: redis.Redis, notifier: Notifier, now: dt.datetime) -> None:
+    if notifier.config_error is not None:
+        return
+    s = notifier.settings
+    try:
+        age = packet_age(r, now.timestamp())
+        watch.check(
+            now, age, s, notifier.quiet_now(now),
+            lambda message: notifier.store.queue_notice("capture", message, list(s.channels), now),
+        )
+    except redis.RedisError as e:
+        log.debug("capture check skipped, Redis unavailable: %s", e)
+
+
 def main() -> None:
     path = os.getenv("SENTINEL_NOTIFICATIONS_CONFIG") or config.default_path()
     r = redis.Redis(host=os.getenv("REDIS_HOST", "localhost"), port=int(os.getenv("REDIS_PORT", "6379")))
     conn = connect_db()
     notifier = Notifier(Store(conn))
     watcher = ConfigWatcher(path)
+    watch = CaptureWatch(r)
     last_prune = 0.0
     while True:
         now = dt.datetime.now(dt.timezone.utc)
         watcher.check(notifier)
         try:
             notifier.run_once(now)
+            watch_capture(watch, r, notifier, now)
             if time.monotonic() - last_prune > PRUNE_INTERVAL:
                 notifier.store.prune(now)
                 last_prune = time.monotonic()

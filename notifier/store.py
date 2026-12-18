@@ -129,6 +129,11 @@ class Store:
             self._queue(cur, "digest", alert_ids, message, channels, now)
             cur.execute("DELETE FROM notification_digest WHERE alert_id = ANY(%s)", [alert_ids])
 
+    def queue_notice(self, kind: str, message: dict[str, str], channels: list[str], now) -> None:
+        """A message about SentinelAI itself (capture stopped, say). Doesn't count toward max_per_hour."""
+        with self.conn, self._cur() as cur:
+            self._queue(cur, kind, [], message, channels, now)
+
     def queue_tests(self, message: dict[str, str], channels: list[str], now) -> int:
         """Queue a test message for every unhandled test request; returns how many there were."""
         with self.conn, self._cur() as cur:
