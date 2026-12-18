@@ -176,3 +176,47 @@ def test_prune_keeps_pending_and_recent(db):
     with db, db.cursor() as cur:
         cur.execute("SELECT status FROM notifications ORDER BY id")
         assert [r[0] for r in cur.fetchall()] == ["pending"]
+
+
+def test_capture_stopped_and_back_are_delivered_and_dont_use_up_the_hourly_limit(db):
+    from notifier.__main__ import watch_capture
+    from notifier.capture_watch import CaptureWatch
+
+    class StreamOnly:
+        def __init__(self):
+            self.values, self.newest_ms = {}, None
+
+        def get(self, key):
+            return self.values.get(key)
+
+        def set(self, key, value):
+            self.values[key] = value
+
+        def xrevrange(self, name, count):
+            return [(f"{self.newest_ms}-0".encode(), {})] if self.newest_ms else []
+
+    r = StreamOnly()
+    watch = CaptureWatch(r)
+    n, phone = notifier(db, max_per_hour=1)
+    t = now()
+
+    r.newest_ms = int(t.timestamp() * 1000)  # a packet just now
+    watch_capture(watch, r, n, t)
+    n.run_once(t)
+    assert phone.got == []
+
+    later = t + dt.timedelta(minutes=12)  # nothing since
+    watch_capture(watch, r, n, later)
+    n.run_once(later)
+    assert [m["title"] for m in phone.got] == ["Capture stopped"]
+
+    assert n.store.messages_in_last_hour(later) == 0  # alerts still have the hour's room
+
+    r.newest_ms = int((later + dt.timedelta(minutes=1)).timestamp() * 1000)
+    back = later + dt.timedelta(minutes=1)
+    watch_capture(watch, r, n, back)
+    n.run_once(back)
+    assert [m["title"] for m in phone.got] == ["Capture stopped", "Capture is back"]
+    with db, db.cursor() as cur:
+        cur.execute("SELECT kind, status FROM notifications ORDER BY id")
+        assert cur.fetchall() == [("capture", "sent"), ("capture", "sent")]

@@ -37,6 +37,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "ips_only": False,
         "max_per_hour": 10,
         "repeat_minutes": 60,
+        "capture_silent_minutes": 10,
         "timezone": "UTC",
     },
     "quiet_hours": {
@@ -87,6 +88,8 @@ class Settings:
     ips_only: bool = False
     max_per_hour: int = 10
     repeat_minutes: float = 60
+    # Notify when no packets have arrived for this long; 0 turns it off.
+    capture_silent_minutes: float = 10
     zone: ZoneInfo = field(default_factory=lambda: ZoneInfo("UTC"))
     quiet: QuietHours | None = None
     # name -> that channel's settings, for the channels turned on
@@ -140,6 +143,12 @@ def load(path: str | None = None, env: dict[str, str] | None = None) -> Settings
         repeat_minutes = -1
     if repeat_minutes < 0:
         raise ConfigError(f"repeat_minutes must be 0 or more, not {n['repeat_minutes']!r}")
+    try:
+        capture_silent_minutes = float(n["capture_silent_minutes"])
+    except (TypeError, ValueError):
+        capture_silent_minutes = -1
+    if capture_silent_minutes < 0:
+        raise ConfigError(f"capture_silent_minutes must be 0 or more, not {n['capture_silent_minutes']!r}")
     url = str(n["dashboard_url"]).strip().rstrip("/")
     if url and not url.startswith(("http://", "https://")):
         raise ConfigError(f"dashboard_url must start with http:// or https://, not {url!r}")
@@ -202,6 +211,7 @@ def load(path: str | None = None, env: dict[str, str] | None = None) -> Settings
         ips_only=bool(n["ips_only"]),
         max_per_hour=max_per_hour,
         repeat_minutes=repeat_minutes,
+        capture_silent_minutes=capture_silent_minutes,
         zone=zone,
         quiet=quiet,
         channels=channels,

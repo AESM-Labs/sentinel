@@ -509,6 +509,13 @@ notifier uses it in place of `notifications.toml`.
 - **Nothing old.** Turning notifications on doesn't send alerts already
   recorded. Alerts the notifier sees late (it was stopped, say) arrive as one
   summary instead of one by one.
+- **Capture stopping.** Without packets SentinelAI can't detect anything, so
+  once capture has been running, no packets for `capture_silent_minutes` (10)
+  sends one **Capture stopped** message, and **Capture is back** when they
+  return. It's sent like a high-severity alert during quiet hours, doesn't
+  count toward `max_per_hour`, and is never sent if capture has never run
+  (the demo alone, say). `0` turns it off. It can't tell you if the whole
+  stack is down, since the notifier is part of it.
 
 A notification that fails to send is logged and tried again after 30 seconds,
 then 2, 10, 30 and 60 minutes, before it's given up on. The notifier runs as
