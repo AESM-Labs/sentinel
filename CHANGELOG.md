@@ -16,6 +16,20 @@ uses [Semantic Versioning](https://semver.org/).
   counted toward `max_per_hour`, never sent where capture has never run, and
   `0` turns it off.
 
+### Fixed
+
+- The capture log no longer grows without end. Capture started at boot
+  (`make install-launchd` on macOS, `install-task` on Windows) now writes
+  `logs/capture.log` itself, starting a new file at 10 MB and keeping 3 old
+  ones, crashes included. Set `CAPTURE_LOG_FILE` to do the same elsewhere.
+  Run `make install-launchd` again to switch an existing install over; the
+  old `logs/capture.error.log` is then no longer written and can be deleted.
+  `make install-launchd` now also replaces an install that's already loaded.
+
+## [0.6.5] - 2026-12-18
+
+### Added
+
 - Windows support. The services run in Docker Desktop as they do elsewhere,
   and `scripts/sentinel.ps1` gives PowerShell the same commands as the
   Makefile (`.\scripts\sentinel.ps1 demo`, `up`, `capture` and the rest).
@@ -67,14 +81,6 @@ uses [Semantic Versioning](https://semver.org/).
   them (`kernel_dropped_total`).
 
 ### Fixed
-
-- The capture log no longer grows without end. Capture started at boot
-  (`make install-launchd` on macOS, `install-task` on Windows) now writes
-  `logs/capture.log` itself, starting a new file at 10 MB and keeping 3 old
-  ones, crashes included. Set `CAPTURE_LOG_FILE` to do the same elsewhere.
-  Run `make install-launchd` again to switch an existing install over; the
-  old `logs/capture.error.log` is then no longer written and can be deleted.
-  `make install-launchd` now also replaces an install that's already loaded.
 
 - Capture on Linux no longer holds packets back on a quiet network. libpcap's
   read timeout there only starts once a packet arrives, so the last packets
@@ -506,7 +512,8 @@ First public release.
 - Evaluation against CIC-IDS2017, with results in
   [docs/evaluation.md](docs/evaluation.md).
 
-[Unreleased]: https://github.com/smngvlkz/sentinel/compare/v0.6.4...HEAD
+[Unreleased]: https://github.com/smngvlkz/sentinel/compare/v0.6.5...HEAD
+[0.6.5]: https://github.com/smngvlkz/sentinel/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/smngvlkz/sentinel/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/smngvlkz/sentinel/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/smngvlkz/sentinel/compare/v0.6.1...v0.6.2
