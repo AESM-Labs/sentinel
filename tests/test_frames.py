@@ -124,8 +124,8 @@ def test_warns_once_when_the_interface_is_quiet(caplog):
 
     clock = iter(range(0, 1000, 10))  # each read takes 10 seconds
     with patch.object(capture, "connect_redis", return_value=MagicMock()), \
-         patch.object(capture.pcapy, "create", return_value=QuietReader(reads=8)), \
-         patch.object(capture.pcapy, "findalldevs", return_value=["en0", "en1"]), \
+         patch.object(capture.pcap, "create", return_value=QuietReader(reads=8)), \
+         patch.object(capture.pcap, "findalldevs", return_value=["en0", "en1"]), \
          patch.object(capture.time, "monotonic", side_effect=lambda: next(clock)), \
          pytest.raises(KeyboardInterrupt):
         capture.main()

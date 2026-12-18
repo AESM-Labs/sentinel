@@ -4,7 +4,8 @@ Packet capture service.
 Reads packets from a local interface with libpcap and publishes their
 header fields to a Redis Stream for downstream analysis, in batches.
 
-Requires root/sudo for raw socket access.
+Needs root (sudo) on macOS and Linux. On Windows it needs Npcap, and an
+Administrator terminal unless Npcap was installed to let everyone capture.
 
 Optional payload inspection (off by default): when PAYLOAD_INSPECTION is
 enabled, DNS answers, cleartext HTTP Host headers and the TLS server name
@@ -21,13 +22,13 @@ import sys
 import time
 import logging
 
-import pcapy
 from scapy.all import Ether, IP, TCP, UDP, Packet
 import redis
 from dotenv import load_dotenv
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from capture_service import pcap
 from capture_service.frames import parse_frame, tcp_payload
 from capture_service.names import _HTTP_METHODS, NameExtractor
 from common.flags import env_flag
@@ -171,13 +172,17 @@ def may_carry_name(entry: dict[str, str], data: bytes, names: NameExtractor) -> 
 def main() -> None:
     r = connect_redis()
     names = NameExtractor() if PAYLOAD_INSPECTION else None
-    reader = pcapy.create(CAPTURE_INTERFACE)
-    reader.set_snaplen(SNAPLEN_NAMES if names else SNAPLEN_HEADERS)
-    reader.set_promisc(1)
-    reader.set_timeout(TIMEOUT_MS)
-    reader.set_buffer_size(BUFFER_BYTES)
-    reader.activate()
-    if reader.datalink() != pcapy.DLT_EN10MB:
+    try:
+        reader = pcap.create(CAPTURE_INTERFACE)
+        reader.set_snaplen(SNAPLEN_NAMES if names else SNAPLEN_HEADERS)
+        reader.set_promisc(1)
+        reader.set_timeout(TIMEOUT_MS)
+        reader.set_buffer_size(BUFFER_BYTES)
+        reader.activate()
+    except pcap.PcapError as exc:
+        log.error("can't capture on %s: %s", CAPTURE_INTERFACE, exc)
+        sys.exit(1)
+    if reader.datalink() != pcap.DLT_EN10MB:
         log.error("%s isn't an Ethernet or Wi-Fi interface (link type %d); set CAPTURE_INTERFACE",
                   CAPTURE_INTERFACE, reader.datalink())
         sys.exit(1)
@@ -226,7 +231,7 @@ def main() -> None:
         if not seen_packet and not warned_quiet and now - started >= QUIET_WARNING_SECONDS:
             log.warning("no packets on %s in %d seconds: is it the interface your traffic uses? "
                         "Set CAPTURE_INTERFACE to one of: %s", CAPTURE_INTERFACE, QUIET_WARNING_SECONDS,
-                        ", ".join(pcapy.findalldevs()))
+                        ", ".join(pcap.findalldevs()))
             warned_quiet = True
         if now - last_stats >= STATS_INTERVAL:
             write_stats(r, names, drops.update(reader.stats()[1]))
