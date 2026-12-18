@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-18
+
 ### Added
 
 - Windows support. The services run in Docker Desktop as they do elsewhere,
@@ -490,7 +492,8 @@ First public release.
 - Evaluation against CIC-IDS2017, with results in
   [docs/evaluation.md](docs/evaluation.md).
 
-[Unreleased]: https://github.com/smngvlkz/sentinel/compare/v0.6.4...HEAD
+[Unreleased]: https://github.com/smngvlkz/sentinel/compare/v0.6.5...HEAD
+[0.6.5]: https://github.com/smngvlkz/sentinel/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/smngvlkz/sentinel/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/smngvlkz/sentinel/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/smngvlkz/sentinel/compare/v0.6.1...v0.6.2
