@@ -21,6 +21,7 @@ import os
 import sys
 import time
 import logging
+from logging.handlers import RotatingFileHandler
 
 from scapy.all import Ether, IP, TCP, UDP, Packet
 import redis
@@ -35,10 +36,39 @@ from common.flags import env_flag
 
 load_dotenv()
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [capture] %(levelname)s %(message)s",
-)
+LOG_FORMAT = "%(asctime)s [capture] %(levelname)s %(message)s"
+# With CAPTURE_LOG_FILE set (the boot services set it), capture writes its log
+# there itself and starts a new file at LOG_MAX_BYTES, keeping LOG_BACKUPS old
+# ones, so the log can't grow without end. Without it, the log goes to the
+# terminal, or to Docker's log.
+LOG_MAX_BYTES = 10 * 1024 * 1024
+LOG_BACKUPS = 3
+
+
+def log_file_handler(path: str) -> RotatingFileHandler:
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    handler = RotatingFileHandler(path, maxBytes=LOG_MAX_BYTES, backupCount=LOG_BACKUPS, encoding="utf-8")
+    handler.setFormatter(logging.Formatter(LOG_FORMAT))
+    return handler
+
+
+def setup_logging(path: str | None) -> None:
+    if not path:
+        logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
+        return
+    logging.basicConfig(level=logging.INFO, handlers=[log_file_handler(path)])
+
+    # A crash lands in the same file, so it's rotated with everything else.
+    def log_crash(kind, value, tb):
+        if issubclass(kind, KeyboardInterrupt):
+            sys.__excepthook__(kind, value, tb)
+            return
+        logging.getLogger(__name__).critical("capture stopped", exc_info=(kind, value, tb))
+
+    sys.excepthook = log_crash
+
+
+setup_logging(os.getenv("CAPTURE_LOG_FILE"))
 log = logging.getLogger(__name__)
 
 REDIS_HOST = os.getenv("REDIS_HOST", "localhost")

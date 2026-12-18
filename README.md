@@ -95,7 +95,9 @@ make capture   # in a second terminal; asks for your password
 If you ran the demo first, the demo alerts stay in the history. Run
 `make clean` first if you want a fresh start.
 
-On macOS, `make install-launchd` sets up capture to start automatically at boot.
+On macOS, `make install-launchd` sets up capture to start automatically at boot,
+logging to `logs/capture.log`. Run it again after updating SentinelAI to pick
+up changes to the boot settings.
 
 ### Windows
 
@@ -403,6 +405,7 @@ Settings live in `.env`, which `make setup` creates from [`.env.example`](.env.e
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `CAPTURE_INTERFACE` | `en0` | Network interface to capture from |
+| `CAPTURE_LOG_FILE` | | Where capture writes its log, starting a new file at 10 MB and keeping 3 old ones. The boot services (`make install-launchd`, `install-task`) set it to `logs/capture.log`; left empty, capture logs to the terminal |
 | `POSTGRES_PASSWORD` | `changeme` | Database password. Change it if anything else can reach your machine. |
 | `DASHBOARD_UI_PORT` | `3001` | Dashboard port |
 | `DASHBOARD_PORT` | `8000` | API port. Always reachable from this machine only. |
