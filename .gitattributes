@@ -1,0 +1,12 @@
+# Unix line endings in every checkout, Windows included: the Docker images run
+# these files on Linux, where Windows line endings break scripts and configs.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.pcap binary
+*.joblib binary
+*.pkl binary
+*.woff2 binary

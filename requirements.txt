@@ -1,5 +1,5 @@
 scapy==2.6.1
-pcapy-ng==2.1.0
+pcapy-ng==2.1.0; sys_platform != "win32"  # Windows uses Npcap through capture_service/pcap.py
 numpy==2.2.3
 scikit-learn==1.6.1
 redis==5.2.1

@@ -44,6 +44,40 @@ jobs:
       - name: Run tests
         run: pytest
 
+  windows:
+    name: Windows capture and script
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      # Has to work without a compiler: pcapy-ng is skipped on Windows.
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      # The runner has no Npcap, so the tests that read packets skip; the rest
+      # check that capture loads and picks the Npcap reader.
+      - name: Capture tests
+        run: pytest tests/test_pcap.py tests/test_frames.py
+
+      - name: Capture loads
+        run: python -c "import sys; sys.path.insert(0, '.'); from capture_service import capture, pcap; assert pcap._use_ctypes()"
+
+      - name: sentinel.ps1 parses and runs
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD\scripts\sentinel.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors; exit 1 }
+          .\scripts\sentinel.ps1 help
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\sentinel.ps1 help
+
   dashboard:
     name: Dashboard lint and build
     runs-on: ubuntu-latest
@@ -75,4 +109,4 @@ jobs:
         run: docker compose -f docker/docker-compose.yml --profile demo config --quiet
 
       - name: Build all images
-        run: docker compose -f docker/docker-compose.yml --profile demo build
+        run: docker compose -f docker/docker-compose.yml --profile demo --profile capture build

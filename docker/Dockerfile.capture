@@ -7,7 +7,8 @@ WORKDIR /app
 COPY requirements.txt .
 # Only what capture imports: the rest (numpy, scikit-learn, the API) is for
 # the other services and would make this image several times bigger.
-RUN pip install --no-cache-dir $(grep -E '^(scapy|pcapy-ng|redis|python-dotenv)==' requirements.txt)
+RUN grep -E '^(scapy|pcapy-ng|redis|python-dotenv)==' requirements.txt > capture-requirements.txt \
+    && pip install --no-cache-dir -r capture-requirements.txt
 
 COPY capture_service/ ./capture_service/
 COPY common/ ./common/
