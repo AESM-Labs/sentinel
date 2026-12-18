@@ -60,6 +60,14 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The capture log no longer grows without end. Capture started at boot
+  (`make install-launchd` on macOS, `install-task` on Windows) now writes
+  `logs/capture.log` itself, starting a new file at 10 MB and keeping 3 old
+  ones, crashes included. Set `CAPTURE_LOG_FILE` to do the same elsewhere.
+  Run `make install-launchd` again to switch an existing install over; the
+  old `logs/capture.error.log` is then no longer written and can be deleted.
+  `make install-launchd` now also replaces an install that's already loaded.
+
 - Capture on Linux no longer holds packets back on a quiet network. libpcap's
   read timeout there only starts once a packet arrives, so the last packets
   read could wait in capture until more traffic came, seconds or longer.

@@ -129,7 +129,8 @@ function Show-Interfaces {
 }
 
 # Runs capture at startup as SYSTEM, restarting it if it stops, like the macOS
-# LaunchDaemon. Logs go to logs\capture.log.
+# LaunchDaemon. Capture writes and rotates logs\capture.log itself (10 MB, 3
+# old files kept); logs\capture.task.log only gets what Python prints before that.
 function Install-CaptureTask {
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
         [Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -139,7 +140,8 @@ function Install-CaptureTask {
     New-Item -ItemType Directory -Force -Path (Join-Path $Root "logs") | Out-Null
     $script = Join-Path $Root "scripts\sentinel.ps1"
     $log = Join-Path $Root "logs\capture.log"
-    $run = "& '$script' capture *>> '$log'"
+    $early = Join-Path $Root "logs\capture.task.log"
+    $run = "`$env:CAPTURE_LOG_FILE = '$log'; & '$script' capture *> '$early'"
     $action = New-ScheduledTaskAction -Execute "powershell.exe" `
         -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"$run`"" -WorkingDirectory $Root
     $trigger = New-ScheduledTaskTrigger -AtStartup

@@ -140,9 +140,11 @@ install-launchd: ## macOS: run capture at boot as a LaunchDaemon (asks for sudo)
 	@mkdir -p logs
 	sed -e "s|__SENTINEL_DIR__|$(CURDIR)|g" -e "s|__CAPTURE_INTERFACE__|$(or $(CAPTURE_INTERFACE),en0)|g" \
 		scripts/com.sentinelai.capture.plist > logs/com.sentinelai.capture.plist
+	@# Installed before: unload it first, so the new settings take effect.
+	-sudo launchctl unload /Library/LaunchDaemons/com.sentinelai.capture.plist 2>/dev/null
 	sudo cp logs/com.sentinelai.capture.plist /Library/LaunchDaemons/
 	sudo launchctl load -w /Library/LaunchDaemons/com.sentinelai.capture.plist
-	@echo "Capture now starts at boot. Logs: logs/capture.log"
+	@echo "Capture now starts at boot. Logs: logs/capture.log (rotated at 10 MB, 3 old files kept)"
 
 clean: ## Stop everything and delete all stored alerts and images
 	$(COMPOSE) --profile demo --profile ntfy --profile capture down -v --rmi local

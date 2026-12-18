@@ -23,6 +23,9 @@
         <string>localhost</string>
         <key>REDIS_PORT</key>
         <string>6379</string>
+        <!-- Capture writes and rotates this log itself (10 MB, 3 old files kept). -->
+        <key>CAPTURE_LOG_FILE</key>
+        <string>__SENTINEL_DIR__/logs/capture.log</string>
     </dict>
 
     <key>WorkingDirectory</key>
@@ -35,9 +38,10 @@
     <true/>
 
     <key>StandardOutPath</key>
-    <string>__SENTINEL_DIR__/logs/capture.log</string>
+    <string>__SENTINEL_DIR__/logs/capture.launchd.log</string>
 
+    <!-- Only what Python prints before capture's own log is set up. -->
     <key>StandardErrorPath</key>
-    <string>__SENTINEL_DIR__/logs/capture.error.log</string>
+    <string>__SENTINEL_DIR__/logs/capture.launchd.log</string>
 </dict>
 </plist>
