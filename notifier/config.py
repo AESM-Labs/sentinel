@@ -18,7 +18,16 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from common.threats import SEVERITIES
 
-DEFAULT_PATH = os.path.join(os.path.dirname(__file__), "..", "config", "notifications.toml")
+CONFIG_DIR = os.path.join(os.path.dirname(__file__), "..", "config")
+DEFAULT_PATH = os.path.join(CONFIG_DIR, "notifications.toml")
+# Your own settings, kept out of git. When it exists it's used instead of the
+# shipped file, so the shipped file stays as it is (notifications off).
+LOCAL_PATH = os.path.join(CONFIG_DIR, "notifications.local.toml")
+
+
+def default_path() -> str:
+    """notifications.local.toml when there is one, otherwise the shipped file."""
+    return LOCAL_PATH if os.path.exists(LOCAL_PATH) else DEFAULT_PATH
 
 DEFAULTS: dict[str, dict[str, Any]] = {
     "notifications": {
@@ -99,7 +108,7 @@ def _require(section: str, values: dict[str, Any], keys: list[str]) -> None:
 
 def load(path: str | None = None, env: dict[str, str] | None = None) -> Settings:
     """Read and check the settings. Raises ConfigError if they can't work."""
-    path = path or os.getenv("SENTINEL_NOTIFICATIONS_CONFIG") or DEFAULT_PATH
+    path = path or os.getenv("SENTINEL_NOTIFICATIONS_CONFIG") or default_path()
     env = dict(os.environ) if env is None else env
     raw = copy.deepcopy(DEFAULTS)
     if os.path.exists(path):
