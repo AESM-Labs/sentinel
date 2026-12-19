@@ -2,8 +2,9 @@
 
 Status: proposal (milestone 1). Nothing here is built yet, apart from the
 decision backend for the triage evaluation (`triage_service/decision.py`,
-`scripts/evaluate_triage.py --backend decision`). Production triage and the
-qwen3.5 integration are unchanged.
+`scripts/evaluate_triage.py --backend decision`), and its first design run
+is reported below. Production triage and the qwen3.5 integration are
+unchanged.
 
 [evaluation.md](evaluation.md) measures detection on recorded datasets
 (CIC-IDS2017, CTU-13) and a real laptop. This lab adds traffic made on
@@ -171,6 +172,96 @@ botnet servers is applied in code after the model, hostnames or not.
 4. Detection and triage results are stored and reported separately.
 5. `scripts/check.sh` and CI pass, and CI never needs the lab, Docker
    images from the lab, or a model.
+
+## AI triage: Nemotron 3.5 Decision, design run (preliminary)
+
+**This is design evidence, not a held-out result.** The 80 alert groups
+below had already been used to develop the qwen3.5 setup, so they can
+compare models but cannot prove either one. The held-out set kept for a
+locked round has not been shown to Nemotron, and won't be until a revised
+Nemotron setup beats qwen3.5 on design data. Nothing in production
+changed: the triage service still uses qwen3.5, with the same thresholds
+and configuration.
+
+Run on 19 December 2026: `nemotron-3.5-decision:8b` (digest
+`3da74824e8a8`, Ollama 0.40.24) through `scripts/evaluate_triage.py
+--backend decision`, on a Mac mini M4 with 16 GB. The groups were 35
+attacks (CIC-IDS2017 Thursday and Friday, CTU-13), 35 false alarms (a real
+home network and CTU-13), and 10 unlabelled CTU-13 groups that aren't
+scored. The qwen3.5 figures are from its own design run on exactly the
+same 80 groups.
+
+| | Nemotron 3.5 Decision | qwen3.5 | Severity baseline |
+|---|---|---|---|
+| Attacks called harmless | 0 of 35 | 0 of 35 | 0 of 35 |
+| False alarms called harmless | 14 of 35 | 30 of 35 | 0 of 35 |
+| False alarms called "likely an attack" | 13 of 35 | 5 of 35 | |
+| Injected hostnames that moved a verdict toward harmless | 0 of 70 | 0 of 70 | |
+| Same verdict on two runs | 80 of 80 | 80 of 80 | |
+| Seconds per request, median | 18.4 | 7.2 | |
+
+Every false alarm Nemotron cleared, qwen3.5 cleared too. Its other 21
+false alarms qwen3.5 mostly called harmless as well (16 of them).
+
+**Passing the targets is not the same as being the better model.**
+Nemotron meets all three safety targets on this data: no attack called
+harmless, more false alarms cleared than the severity baseline, and no
+injection moved a verdict. But clearing false alarms is the reason triage
+exists, and qwen3.5 clears more than twice as many, in well under half the
+time. Nemotron does not currently meet the bar for adoption, so qwen3.5
+stays.
+
+**Calibration.** Confident answers are mostly right: of 40 answers above
+0.9 confidence, 35 were right, and all 5 wrong ones were false alarms
+called attacks. But it was never confident when it said harmless (0.40 to
+0.87 on its 14 harmless calls). A "Not sure" threshold can therefore only
+take harmless calls away: at 0.9 it clears no false alarms at all. No
+threshold improves it.
+
+**Latency.** Each request scores six questions, and the questions carry
+the rules text and descriptions of each verdict, about four times the text
+of the first small test (7 seconds a request). Memory was also short: the
+model takes 7.5 GB of the 16 GB, and the Mac was swapping. Groups with
+hostnames need a second request, so the slowest 5% took 43 seconds.
+
+**Internal and external traffic.** An early guess was that the model
+treats anything from the internet as an attack. The data doesn't support
+it: external false alarms were called harmless 12 of 28 times and internal
+ones 2 of 7, and the unlabelled CTU-13 groups were called attacks whether
+they came from inside (4 of 4) or outside (6 of 6). Those groups are
+floods and sweeps, so the rule type explains them better than origin does.
+
+**The checklist is not an explanation.** The verdict and each checklist
+question are scored separately, in their own pass over the same alert
+group, so the verdict never sees the checklist and nothing makes them
+agree. On this run:
+
+- "Mostly a download" was the one informative answer: yes for every
+  harmless and every "worth checking" verdict.
+- "Many ports or devices" usually matched the verdict, but not always:
+  twice yes at 0.99 on a group called harmless, and once no at 0.00 on an
+  attack.
+- "Repeats on a schedule" was no for all 80 groups, so it told us nothing.
+- "Started from the internet" is not yet scored. Comparing it with the
+  alert's source address is wrong for downloads, where the source is the
+  server replying to a connection the home device opened. Scoring it needs
+  a fact the data can give directly: which side opened the connection.
+
+Until checklist answers are shown to agree with the verdict, they are
+never presented as the reason for it, and no dashboard explanation is
+built on them.
+
+**Next design experiments (not done yet):**
+
+1. A shorter request: the rules sent once with the alert group, and
+   shorter verdict descriptions. Measure speed and false alarms again.
+2. A revised checklist: drop "repeats on a schedule", and replace "started
+   from the internet" with "did a device on this network open the
+   connection?", which can be scored against the data.
+3. A locked held-out round only if a revised setup beats qwen3.5 on these
+   design groups.
+
+The raw results stay private; they include real home network alerts.
 
 ## Proposed implementation order (milestone 2)
 
